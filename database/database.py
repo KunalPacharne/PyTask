@@ -9,7 +9,7 @@ SCHEMA_FILE = os.path.join(os.path.dirname(__file__), "schema.sql")
 def get_connection() -> sqlite3.Connection:
     """Creates and returns a connection to the SQLite database."""
     conn = sqlite3.connect(DB_NAME)
-    conn.row_factory = sqlite3.Row  # Enables accessing columns by name
+    conn.row_factory = sqlite3.Row
     return conn
 
 
