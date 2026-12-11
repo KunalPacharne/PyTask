@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PyTask — Task Manager</title>
+    <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: #f4f6f9; color: #222; margin: 0; padding: 20px; }
+        .container { max-width: 1100px; margin: 0 auto; }
+        h1 { margin-bottom: 5px; color: #1a202c; }
+        .subtitle { color: #555; margin-top: 0; margin-bottom: 20px; }
+
+        /* Dashboard Cards */
+        .dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .stat-card { background: #fff; padding: 15px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; }
+        .stat-card h3 { margin: 0; font-size: 24px; color: #2563eb; }
+        .stat-card p { margin: 5px 0 0; font-size: 13px; color: #666; }
+        .stat-card.overdue h3 { color: #dc2626; }
+
+        /* Reminders Banner */
+        .reminders { background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; margin-bottom: 20px; font-size: 14px; }
+
+        /* Main Grid */
+        .main-grid { display: grid; grid-template-columns: 340px 1fr; gap: 20px; align-items: start; }
+        @media (max-width: 800px) { .main-grid { grid-template-columns: 1fr; } }
+
+        .panel { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        .panel h2 { margin-top: 0; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+
+        /* Forms & Inputs */
+        label { display: block; font-size: 13px; font-weight: 600; margin-top: 10px; margin-bottom: 4px; }
+        input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #ccc; border-radius: 5px; font-size: 14px; }
+        button { background: #2563eb; color: #fff; border: none; padding: 10px 14px; border-radius: 5px; cursor: pointer; font-size: 14px; font-weight: 600; margin-top: 14px; width: 100%; }
+        button:hover { background: #1d4ed8; }
+
+        /* Filter Bar */
+        .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 16px; }
+        .filters input, .filters select { margin-top: 0; }
+
+        /* Task Items */
+        .task-item { border: 1px solid #e5e7eb; border-radius: 6px; padding: 14px; margin-bottom: 12px; background: #fafafa; }
+        .task-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .task-title { font-weight: 700; font-size: 16px; }
+        .task-completed { text-decoration: line-through; color: #888; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; }
+        .Critical { background: #fee2e2; color: #b91c1c; }
+        .High { background: #ffedd5; color: #c2410c; }
+        .Medium { background: #e0f2fe; color: #0369a1; }
+        .Low { background: #f3f4f6; color: #374151; }
+
+        .task-meta { font-size: 13px; color: #555; margin: 6px 0; }
+        .task-desc { font-size: 14px; color: #333; margin: 6px 0; }
+        .task-actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; align-items: center; }
+        .task-actions button { width: auto; margin-top: 0; padding: 6px 10px; font-size: 12px; }
+        .btn-complete { background: #16a34a; }
+        .btn-complete:hover { background: #15803d; }
+        .btn-edit { background: #4b5563; }
+        .btn-edit:hover { background: #374151; }
+        .btn-delete { background: #dc2626; }
+        .btn-delete:hover { background: #b91c1c; }
+        .status-select { width: auto; padding: 5px 8px; font-size: 12px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>PyTask</h1>
+    <p class="subtitle">Full-Stack Task Manager (FastAPI + SQLite)</p>
+
+    <!-- Dashboard Metrics -->
+    <div class="dashboard" id="dashboard"></div>
+
+    <!-- Deadline Reminders -->
+    <div class="reminders" id="reminders">Loading reminders...</div>
+
+    <div class="main-grid">
+        <!-- Left Column: Create Task Form -->
+        <div class="panel">
+            <h2>Create New Task</h2>
+            <form id="createForm">
+                <label>Title *</label>
+                <input type="text" id="title" required placeholder="e.g., Finish FastAPI UI">
+
+                <label>Description</label>
+                <textarea id="description" rows="2" placeholder="Optional details..."></textarea>
+
+                <label>Priority</label>
+                <select id="priority">
+                    <option value="Low">Low</option>
+                    <option value="Medium" selected>Medium</option>
+                    <option value="High">High</option>
+                    <option value="Critical">Critical</option>
+                </select>
+
+                <label>Status</label>
+                <select id="status">
+                    <option value="Pending" selected>Pending</option>
+                    <option value="Upcoming">Upcoming</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+
+                <label>Category</label>
+                <input type="text" id="category" value="General" placeholder="Work, Study, Programming...">
+
+                <label>Due Date</label>
+                <input type="date" id="due_date">
+
+                <label>Tags</label>
+                <input type="text" id="tags" placeholder="python, web, urgent">
+
+                <label>Notes</label>
+                <input type="text" id="notes" placeholder="Extra notes...">
+
+                <button type="submit">Add Task</button>
+            </form>
+        </div>
+
+        <!-- Right Column: Search, Filter, Sort & Task List -->
+        <div class="panel">
+            <h2>Tasks</h2>
+            <div class="filters">
+                <input type="text" id="searchInput" placeholder="Search keyword or ID..." oninput="loadTasks()">
+                <select id="filterStatus" onchange="loadTasks()">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Upcoming">Upcoming</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Completed">Completed</option>
+                </select>
+                <select id="filterPriority" onchange="loadTasks()">
+                    <option value="">All Priorities</option>
+                    <option value="Critical">Critical</option>
+                    <option value="High">High</option>
+                    <option value="Medium">Medium</option>
+                    <option value="Low">Low</option>
+                </select>
+                <select id="sortBy" onchange="loadTasks()">
+                    <option value="due_date">Sort: Due Date</option>
+                    <option value="priority">Sort: Priority</option>
+                    <option value="created_at">Sort: Created Date</option>
+                    <option value="title">Sort: Title</option>
+                </select>
+            </div>
+
+            <div id="taskList">Loading tasks...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Load dashboard statistics
+    async function loadDashboard() {
+        const res = await fetch("/api/dashboard");
+        const data = await res.json();
+        document.getElementById("dashboard").innerHTML = `
+            <div class="stat-card"><h3>${data.total}</h3><p>Total Tasks</p></div>
+            <div class="stat-card"><h3>${data.completion_rate}%</h3><p>Completion Rate</p></div>
+            <div class="stat-card"><h3>${data.pending}</h3><p>Pending</p></div>
+            <div class="stat-card"><h3>${data.in_progress}</h3><p>In Progress</p></div>
+            <div class="stat-card"><h3>${data.completed}</h3><p>Completed</p></div>
+            <div class="stat-card overdue"><h3>${data.overdue}</h3><p>Overdue</p></div>
+        `;
+    }
+
+    // Load deadline reminders
+    async function loadReminders() {
+        const res = await fetch("/api/reminders");
+        const data = await res.json();
+        document.getElementById("reminders").innerHTML = `
+            <strong>Deadline Alerts:</strong>
+            Overdue: <b>${data.overdue.length}</b> |
+            Due Today: <b>${data.due_today.length}</b> |
+            Due Soon (3 days): <b>${data.due_soon.length}</b>
+        `;
+    }
+
+    // Load tasks with search, filter, and sort parameters
+    async function loadTasks() {
+        const params = new URLSearchParams();
+        const search = document.getElementById("searchInput").value.trim();
+        const status = document.getElementById("filterStatus").value;
+        const priority = document.getElementById("filterPriority").value;
+        const sortBy = document.getElementById("sortBy").value;
+
+        if (search) params.append("search", search);
+        if (status) params.append("status", status);
+        if (priority) params.append("priority", priority);
+        if (sortBy) params.append("sort_by", sortBy);
+
+        const res = await fetch(`/api/tasks?${params.toString()}`);
+        const tasks = await res.json();
+        const listDiv = document.getElementById("taskList");
+
+        if (tasks.length === 0) {
+            listDiv.innerHTML = "<p>No matching tasks found.</p>";
+            return;
+        }
+
+        listDiv.innerHTML = tasks.map(t => `
+            <div class="task-item">
+                <div class="task-header">
+                    <span class="task-title ${t.status === 'Completed' ? 'task-completed' : ''}">
+                        #${t.id} — ${t.title}
+                    </span>
+                    <span class="badge ${t.priority}">${t.priority}</span>
+                </div>
+                <div class="task-meta">
+                    Category: <b>${t.category || 'General'}</b> |
+                    Due: <b>${t.due_date || 'None'}</b> |
+                    Tags: ${t.tags || 'None'}
+                </div>
+                ${t.description ? `<div class="task-desc">${t.description}</div>` : ''}
+                <div class="task-actions">
+                    <select class="status-select" onchange="updateField(${t.id}, 4, this.value)">
+                        <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                        <option value="Upcoming" ${t.status === 'Upcoming' ? 'selected' : ''}>Upcoming</option>
+                        <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                        <option value="Completed" ${t.status === 'Completed' ? 'selected' : ''}>Completed</option>
+                    </select>
+                    ${t.status !== 'Completed' ? `<button class="btn-complete" onclick="completeTask(${t.id})">Complete</button>` : ''}
+                    <button class="btn-edit" onclick="editTitle(${t.id}, '${t.title.replace(/'/g, "\\'")}')">Edit Title</button>
+                    <button class="btn-delete" onclick="deleteTask(${t.id})">Delete</button>
+                </div>
+            </div>
+        `).join("");
+    }
+
+    // Create a new task
+    document.getElementById("createForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = {
+            title: document.getElementById("title").value,
+            description: document.getElementById("description").value,
+            priority: document.getElementById("priority").value,
+            status: document.getElementById("status").value,
+            category: document.getElementById("category").value || "General",
+            due_date: document.getElementById("due_date").value,
+            tags: document.getElementById("tags").value,
+            notes: document.getElementById("notes").value
+        };
+
+        const res = await fetch("/api/tasks", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+            e.target.reset();
+            refreshAll();
+        } else {
+            const err = await res.json();
+            alert("Error: " + err.detail);
+        }
+    });
+
+    // Update a single field (1 = title, 4 = status)
+    async function updateField(id, choiceNumber, newValue) {
+        await fetch(`/api/tasks/${id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ choice_number: choiceNumber, new_value: newValue })
+        });
+        refreshAll();
+    }
+
+    function editTitle(id, currentTitle) {
+        const updated = prompt("Enter new title:", currentTitle);
+        if (updated && updated.trim()) {
+            updateField(id, 1, updated.trim());
+        }
+    }
+
+    async function completeTask(id) {
+        await fetch(`/api/tasks/${id}/complete`, { method: "POST" });
+        refreshAll();
+    }
+
+    async function deleteTask(id) {
+        if (!confirm("Permanently delete this task?")) return;
+        await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+        refreshAll();
+    }
+
+    function refreshAll() {
+        loadDashboard();
+        loadReminders();
+        loadTasks();
+    }
+
+    // Initial load when page opens
+    refreshAll();
+</script>
+</body>
+</html>
